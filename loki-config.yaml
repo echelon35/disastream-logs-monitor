@@ -29,7 +29,6 @@ storage_config:
     directory: /loki
 
 limits_config:
-  enforce_metric_name: false
   # retention period: 168 hours = 7 days
   retention_period: 168h
 
