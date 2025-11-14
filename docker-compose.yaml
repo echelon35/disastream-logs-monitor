@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: unless-stopped
+    command:
+    - --api.insecure=false
+    - --providers.docker=true
+    - --providers.docker.exposedbydefault=false
+    - --entrypoints.web.address=:80
+    - --entrypoints.websecure.address=:443
+    - --certificatesresolvers.le.acme.email=${LE_EMAIL}
+    - --certificatesresolvers.le.acme.storage=/acme/acme.json
+    - --certificatesresolvers.le.acme.tlschallenge=false
+    - --certificatesresolvers.le.acme.httpchallenge=true
+    - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
+    ports:
+    - '80:80'
+    - '443:443'
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - ./acme.json:/acme/acme.json
+    environment:
+    - TZ=Europe/Paris
+
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki-config.yaml
+    volumes:
+    - ./loki-data:/loki
+    - ./loki-config.yaml:/etc/loki/loki-config.yaml:ro
+    labels:
+    - "traefik.enable=false"
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    container_name: promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/config.yaml
+    volumes:
+    - ./promtail-config.yaml:/etc/promtail/config.yaml:ro
+    # IMPORTANT: monter le répertoire local des logs de l'hôte
+    - /var/log/disastream:/var/log/disastream:ro
+    labels:
+    - "traefik.enable=false"
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+    - GF_SERVER_ROOT_URL=https://logs.disastream.com
+    - GF_SECURITY_ADMIN_USER=${GF_ADMIN_USER}
+    - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD}
+    - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+    - grafana-data:/var/lib/grafana
+    - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    labels:
+    - "traefik.enable=true"
+    - "traefik.http.routers.grafana.rule=Host(`logs.disastream.com`)"
+    - "traefik.http.routers.grafana.entrypoints=websecure"
+    - "traefik.http.routers.grafana.tls.certresolver=le"
+    - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+
+volumes:
+  grafana-data:
+  loki-data:
+
