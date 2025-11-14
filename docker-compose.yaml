@@ -1,29 +1,6 @@
 version: "3.8"
 
 services:
-  traefik:
-    image: traefik:v3.0
-    container_name: traefik
-    restart: unless-stopped
-    command:
-    - --api.insecure=false
-    - --providers.docker=true
-    - --providers.docker.exposedbydefault=false
-    - --entrypoints.web.address=:80
-    - --entrypoints.websecure.address=:443
-    - --certificatesresolvers.le.acme.email=${LE_EMAIL}
-    - --certificatesresolvers.le.acme.storage=/acme/acme.json
-    - --certificatesresolvers.le.acme.tlschallenge=false
-    - --certificatesresolvers.le.acme.httpchallenge=true
-    - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
-    ports:
-    - '80:80'
-    - '443:443'
-    volumes:
-    - /var/run/docker.sock:/var/run/docker.sock:ro
-    - ./acme.json:/acme/acme.json
-    environment:
-    - TZ=Europe/Paris
 
   loki:
     image: grafana/loki:3.1.1
@@ -33,8 +10,6 @@ services:
     volumes:
     - ./loki-data:/loki
     - ./loki-config.yaml:/etc/loki/loki-config.yaml:ro
-    labels:
-    - "traefik.enable=false"
 
   promtail:
     image: grafana/promtail:3.1.1
@@ -44,13 +19,14 @@ services:
     volumes:
     - ./promtail-config.yaml:/etc/promtail/config.yaml:ro
     # IMPORTANT: monter le répertoire local des logs de l'hôte
-    - /var/log/disastream:/var/log/disastream:ro
-    labels:
-    - "traefik.enable=false"
+    - /var/log/disastream-api:/var/log/disastream-api:ro
+    - /var/log/disaster-eater:/var/log/disaster-eater:ro
 
   grafana:
     image: grafana/grafana:11.1.0
     container_name: grafana
+    ports:
+    - "3000:3000" 
     restart: unless-stopped
     environment:
     - GF_SERVER_ROOT_URL=https://logs.disastream.com
@@ -60,12 +36,6 @@ services:
     volumes:
     - grafana-data:/var/lib/grafana
     - ./grafana/provisioning:/etc/grafana/provisioning:ro
-    labels:
-    - "traefik.enable=true"
-    - "traefik.http.routers.grafana.rule=Host(`logs.disastream.com`)"
-    - "traefik.http.routers.grafana.entrypoints=websecure"
-    - "traefik.http.routers.grafana.tls.certresolver=le"
-    - "traefik.http.services.grafana.loadbalancer.server.port=3000"
 
 volumes:
   grafana-data:

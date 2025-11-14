@@ -2,3 +2,4 @@
 logs/
 
 loki-data/
+.env
