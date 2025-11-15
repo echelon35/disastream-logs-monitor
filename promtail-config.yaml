@@ -11,17 +11,14 @@ clients:
 scrape_configs:
   - job_name: disastream-api
     static_configs:
-      - targets:
-          - localhost
+      - targets: [localhost]
         labels:
           job: disastream-api
-          host: ${HOSTNAME}
           __path__: /var/log/disastream-api/*.log
+          
   - job_name: disaster-eater
     static_configs:
-      - targets:
-          - localhost
+      - targets: [localhost]
         labels:
           job: disaster-eater
-          host: ${HOSTNAME}
           __path__: /var/log/disaster-eater/*.log

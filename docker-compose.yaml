@@ -19,8 +19,8 @@ services:
     volumes:
     - ./promtail-config.yaml:/etc/promtail/config.yaml:ro
     # IMPORTANT: monter le répertoire local des logs de l'hôte
-    - /var/log/disastream-api:/var/log/disastream-api:ro
-    - /var/log/disaster-eater:/var/log/disaster-eater:ro
+    - /opt/log/disastream-api:/var/log/disastream-api:ro
+    - /opt/log/disaster-eater:/var/log/disaster-eater:ro
 
   grafana:
     image: grafana/grafana:11.1.0
