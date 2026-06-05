@@ -10,6 +10,12 @@ services:
     volumes:
     - ./loki-data:/loki
     - ./loki-config.yaml:/etc/loki/loki-config.yaml:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+
 
   promtail:
     image: grafana/promtail:3.1.1
